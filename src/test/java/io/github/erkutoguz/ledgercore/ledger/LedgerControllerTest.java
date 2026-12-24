@@ -61,12 +61,15 @@ class LedgerControllerTest {
 
     @Test
     void getStatement_unauthenticated_returns401() throws Exception {
-        mockMvc.perform(get("/api/accounts/{accountId}/statement", UUID.randomUUID()))
+        UUID accountId = UUID.randomUUID();
+
+        mockMvc.perform(get("/api/accounts/{accountId}/statement", accountId))
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.error").value("Unauthorized"))
-                .andExpect(jsonPath("$.message").value("Authentication required"))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Authentication required"))
+                .andExpect(jsonPath("$.instance").value("/api/accounts/" + accountId + "/statement"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         verifyNoInteractions(ledgerService, statementService, jwtDecoder);
@@ -74,15 +77,17 @@ class LedgerControllerTest {
 
     @Test
     void getStatement_malformedBearerToken_returns401() throws Exception {
+        UUID accountId = UUID.randomUUID();
         when(jwtDecoder.decode("malformed-token")).thenThrow(new BadJwtException("Malformed token"));
 
-        mockMvc.perform(get("/api/accounts/{accountId}/statement", UUID.randomUUID())
+        mockMvc.perform(get("/api/accounts/{accountId}/statement", accountId)
                         .header("Authorization", "Bearer malformed-token"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.error").value("Unauthorized"))
-                .andExpect(jsonPath("$.message").value("Authentication required"))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Authentication required"))
+                .andExpect(jsonPath("$.instance").value("/api/accounts/" + accountId + "/statement"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         verify(jwtDecoder).decode("malformed-token");
@@ -116,10 +121,10 @@ class LedgerControllerTest {
         mockMvc.perform(get("/api/accounts/{accountId}/statement", UUID.randomUUID())
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.error").value("Unauthorized"))
-                .andExpect(jsonPath("$.message").value("Invalid token subject"))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Invalid token subject"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         verify(jwtDecoder).decode(token);
@@ -138,9 +143,10 @@ class LedgerControllerTest {
                                 {"targetAccountId":"%s","amount":0}
                                 """.formatted(accountId)))
                 .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("amount must be greater than 0"))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.detail").value("amount must be greater than 0"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         verifyNoInteractions(ledgerService, statementService);
@@ -157,9 +163,10 @@ class LedgerControllerTest {
                         .with(jwt().jwt(j -> j.subject(userId.toString()).claim("role", "USER")))
                         .param("cursor", "%%%"))
                 .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("Invalid cursor"))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.detail").value("Invalid cursor"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 
@@ -173,9 +180,10 @@ class LedgerControllerTest {
         mockMvc.perform(get("/api/accounts/{accountId}/statement", accountId)
                         .with(jwt().jwt(j -> j.subject(userId.toString()).claim("role", "USER"))))
                 .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Account not found"))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.detail").value("Account not found"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 
@@ -193,9 +201,10 @@ class LedgerControllerTest {
                                 {"sourceAccountId":"%s","amount":100,"description":"withdrawal"}
                                 """.formatted(accountId)))
                 .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.error").value("Conflict"))
-                .andExpect(jsonPath("$.message").value("Account cannot be debited"))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.detail").value("Account cannot be debited"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 }

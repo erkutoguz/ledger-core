@@ -91,10 +91,10 @@ class AuthControllerTest extends AbstractPostgresIntegrationTest {
 
         credentials("register", "ALICE@EXAMPLE.TEST", PASSWORD)
                 .andExpect(status().isConflict())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.error").value("Conflict"))
-                .andExpect(jsonPath("$.message").value("Email is already registered"))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.detail").value("Email is already registered"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         assertThat(userRepository.count()).isEqualTo(1);
@@ -105,10 +105,10 @@ class AuthControllerTest extends AbstractPostgresIntegrationTest {
     void register_invalidInput_returns400WithoutPersistingUser(String email, String password) throws Exception {
         credentials("register", email, password)
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.detail").isNotEmpty())
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         assertThat(userRepository.count()).isZero();
@@ -149,10 +149,10 @@ class AuthControllerTest extends AbstractPostgresIntegrationTest {
 
         credentials("login", email, password)
                 .andExpect(status().isUnauthorized())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(jsonPath("$.error").value("Unauthorized"))
-                .andExpect(jsonPath("$.message").value("Invalid email or password"))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Invalid email or password"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 

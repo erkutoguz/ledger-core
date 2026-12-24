@@ -52,10 +52,11 @@ class AdminControllerTest {
                         .with(jwt().jwt(j -> j.subject(userId.toString()).claim("role", "USER"))
                                 .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(403))
-                .andExpect(jsonPath("$.error").value("Forbidden"))
-                .andExpect(jsonPath("$.message").value("Access denied"))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.detail").value("Access denied"))
+                .andExpect(jsonPath("$.instance").value("/api/admin/journal-entries/" + journalEntryId + "/reverse"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
 
         verifyNoInteractions(ledgerService, statementService);
