@@ -13,4 +13,8 @@ public record RegisterRequest(
         @NotBlank
         @Size(min = 8)
         String password
-) {}
+) {
+    public RegisterRequest {
+        email = email == null ? null : email.trim();
+    }
+}

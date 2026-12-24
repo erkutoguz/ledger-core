@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -13,6 +14,7 @@ import org.testcontainers.utility.DockerImageName;
 import java.util.UUID;
 
 @SpringBootTest
+@ActiveProfiles("dev")
 public abstract class AbstractPostgresIntegrationTest {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
