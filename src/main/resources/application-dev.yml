@@ -3,3 +3,6 @@ spring:
     locations:
       - classpath:db/migration
       - classpath:db/seed-dev
+app:
+  jwt:
+    secret: "iAvRAvpY+1GSPRWE32fDcWE9pIaJCsoYM75VWu5N1hg="

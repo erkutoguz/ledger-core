@@ -10,3 +10,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ledger-core
+    access-token-expiration: 15m

@@ -42,6 +42,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "Operation conflicts with existing data constraint");
     }
 
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(UnauthorizedException ex) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
     private ResponseEntity<ApiErrorResponse> build(HttpStatus status, String message) {
         ApiErrorResponse body = new ApiErrorResponse(
                 status.value(),
