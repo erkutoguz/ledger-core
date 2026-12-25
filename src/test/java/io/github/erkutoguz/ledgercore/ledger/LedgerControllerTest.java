@@ -4,6 +4,8 @@ import io.github.erkutoguz.ledgercore.common.exception.GlobalExceptionHandler;
 import io.github.erkutoguz.ledgercore.common.exception.InvalidArgumentException;
 import io.github.erkutoguz.ledgercore.common.exception.InvalidStateException;
 import io.github.erkutoguz.ledgercore.common.exception.ResourceNotFoundException;
+import io.github.erkutoguz.ledgercore.idempotency.IdempotencyService;
+import io.github.erkutoguz.ledgercore.ledger.dto.WithdrawRequest;
 import io.github.erkutoguz.ledgercore.security.JwtConfig;
 import io.github.erkutoguz.ledgercore.security.JwtProperties;
 import io.github.erkutoguz.ledgercore.security.RestAccessDeniedHandler;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -30,7 +33,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.function.Supplier;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -55,6 +60,9 @@ class LedgerControllerTest {
 
     @MockitoBean
     private StatementService statementService;
+
+    @MockitoBean
+    private IdempotencyService idempotencyService;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -138,6 +146,7 @@ class LedgerControllerTest {
 
         mockMvc.perform(post("/api/ledger/deposits")
                         .with(jwt().jwt(j -> j.subject(userId.toString()).claim("role", "USER")))
+                        .header("Idempotency-Key", "invalid-deposit")
                         .contentType("application/json")
                         .content("""
                                 {"targetAccountId":"%s","amount":0}
@@ -193,9 +202,17 @@ class LedgerControllerTest {
         UUID accountId = UUID.randomUUID();
         when(ledgerService.withdraw(eq(userId), eq(accountId), eq(100L), eq("withdrawal")))
                 .thenThrow(new InvalidStateException("Account cannot be debited"));
+        when(idempotencyService.<LedgerTransactionResult>execute(
+                eq(userId), eq("withdrawal-key"), eq(JournalEntryType.WITHDRAW.name()),
+                any(WithdrawRequest.class), eq(HttpStatus.CREATED), any()
+        )).thenAnswer(invocation -> {
+            Supplier<IdempotencyService.IdempotentResult<LedgerTransactionResult>> action = invocation.getArgument(5);
+            return action.get();
+        });
 
         mockMvc.perform(post("/api/ledger/withdrawals")
                         .with(jwt().jwt(j -> j.subject(userId.toString()).claim("role", "USER")))
+                        .header("Idempotency-Key", "withdrawal-key")
                         .contentType("application/json")
                         .content("""
                                 {"sourceAccountId":"%s","amount":100,"description":"withdrawal"}

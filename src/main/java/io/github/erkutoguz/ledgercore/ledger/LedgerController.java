@@ -1,11 +1,13 @@
 package io.github.erkutoguz.ledgercore.ledger;
 
 import io.github.erkutoguz.ledgercore.common.exception.UnauthorizedException;
+import io.github.erkutoguz.ledgercore.idempotency.IdempotencyService;
 import io.github.erkutoguz.ledgercore.ledger.dto.DepositRequest;
 import io.github.erkutoguz.ledgercore.ledger.dto.TransferRequest;
 import io.github.erkutoguz.ledgercore.ledger.dto.WithdrawRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -18,45 +20,87 @@ public class LedgerController {
 
     private final LedgerService ledgerService;
     private final StatementService statementService;
+    private final IdempotencyService idempotencyService;
 
-    public LedgerController(LedgerService ledgerService, StatementService statementService) {
+    public LedgerController(LedgerService ledgerService, StatementService statementService, IdempotencyService idempotencyService) {
         this.ledgerService = ledgerService;
         this.statementService = statementService;
+        this.idempotencyService = idempotencyService;
     }
 
     @PostMapping("/ledger/deposits")
-    @ResponseStatus(HttpStatus.CREATED)
-    public LedgerTransactionResult deposit(
+    public ResponseEntity<String> deposit(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody DepositRequest request
     ) {
         UUID userId = extractUserId(jwt);
-        return ledgerService.deposit(userId, request.targetAccountId(), request.amount(), request.description());
+        return idempotencyService.execute(
+                userId,
+                idempotencyKey,
+                JournalEntryType.DEPOSIT.name(),
+                request,
+                HttpStatus.CREATED,
+                () -> {
+                    LedgerTransactionResult result = ledgerService.deposit(
+                            userId,
+                            request.targetAccountId(),
+                            request.amount(),
+                            request.description()
+                    );
+                    return new IdempotencyService.IdempotentResult<>(result, result.journalEntryId());
+                }
+        );
     }
 
     @PostMapping("/ledger/withdrawals")
-    @ResponseStatus(HttpStatus.CREATED)
-    public LedgerTransactionResult withdraw(
+    public ResponseEntity<String> withdraw(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody WithdrawRequest request
     ) {
         UUID userId = extractUserId(jwt);
-        return ledgerService.withdraw(userId, request.sourceAccountId(), request.amount(), request.description());
+        return idempotencyService.execute(
+                userId,
+                idempotencyKey,
+                JournalEntryType.WITHDRAW.name(),
+                request,
+                HttpStatus.CREATED,
+                () -> {
+                    LedgerTransactionResult result = ledgerService.withdraw(
+                            userId,
+                            request.sourceAccountId(),
+                            request.amount(),
+                            request.description()
+                    );
+                    return new IdempotencyService.IdempotentResult<>(result, result.journalEntryId());
+                }
+        );
     }
 
     @PostMapping("/ledger/transfers")
-    @ResponseStatus(HttpStatus.CREATED)
-    public LedgerTransactionResult transfer(
+    public ResponseEntity<String> transfer(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody TransferRequest request
     ) {
         UUID userId = extractUserId(jwt);
-        return ledgerService.transfer(
+        return idempotencyService.execute(
                 userId,
-                request.sourceAccountId(),
-                request.targetAccountId(),
-                request.amount(),
-                request.description()
+                idempotencyKey,
+                JournalEntryType.TRANSFER.name(),
+                request,
+                HttpStatus.CREATED,
+                () -> {
+                    LedgerTransactionResult result = ledgerService.transfer(
+                            userId,
+                            request.sourceAccountId(),
+                            request.targetAccountId(),
+                            request.amount(),
+                            request.description()
+                    );
+                    return new IdempotencyService.IdempotentResult<>(result, result.journalEntryId());
+                }
         );
     }
 
