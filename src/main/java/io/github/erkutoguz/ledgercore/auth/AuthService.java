@@ -4,6 +4,7 @@ import io.github.erkutoguz.ledgercore.auth.dto.LoginRequest;
 import io.github.erkutoguz.ledgercore.auth.dto.LoginResponse;
 import io.github.erkutoguz.ledgercore.auth.dto.RegisterRequest;
 import io.github.erkutoguz.ledgercore.auth.dto.RegisterResponse;
+import io.github.erkutoguz.ledgercore.common.exception.AccountDisabledException;
 import io.github.erkutoguz.ledgercore.common.exception.InvalidArgumentException;
 import io.github.erkutoguz.ledgercore.common.exception.InvalidStateException;
 import io.github.erkutoguz.ledgercore.common.exception.UnauthorizedException;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -25,11 +27,17 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService,
+                       RefreshTokenService refreshTokenService
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
@@ -68,8 +76,43 @@ public class AuthService {
         }
 
         String accessToken = jwtService.generateAccessToken(user);
-        return new LoginResponse(accessToken, "Bearer", jwtService.getAccessTokenExpirationSeconds());
+        String refreshToken = refreshTokenService.issue(user.getId());
+        return new LoginResponse(
+                accessToken,
+                refreshToken,
+                "Bearer",
+                jwtService.getAccessTokenExpirationSeconds()
+        );
     }
+
+    @Transactional(noRollbackFor = AccountDisabledException.class)
+    public LoginResponse refresh(String rawRefreshToken) {
+        UUID userId = refreshTokenService.consume(rawRefreshToken);
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AccountDisabledException("User account is disabled");
+        }
+
+        String accessToken = jwtService.generateAccessToken(user);
+        String newRefreshToken = refreshTokenService.issue(user.getId());
+
+        return new LoginResponse(
+                accessToken,
+                newRefreshToken,
+                "Bearer",
+                jwtService.getAccessTokenExpirationSeconds()
+        );
+    }
+
+
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revoke(rawRefreshToken);
+    }
+
 
     private void validatePasswordForRegistration(String password) {
         if (password == null || password.isBlank()) {

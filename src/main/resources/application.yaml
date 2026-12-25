@@ -11,6 +11,8 @@ spring:
     hibernate:
       ddl-auto: validate
 app:
+  security:
+    refresh-token-ttl: 7d
   jwt:
     secret: ${JWT_SECRET}
     issuer: ledger-core

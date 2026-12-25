@@ -1,9 +1,6 @@
 package io.github.erkutoguz.ledgercore.auth;
 
-import io.github.erkutoguz.ledgercore.auth.dto.LoginRequest;
-import io.github.erkutoguz.ledgercore.auth.dto.LoginResponse;
-import io.github.erkutoguz.ledgercore.auth.dto.RegisterRequest;
-import io.github.erkutoguz.ledgercore.auth.dto.RegisterResponse;
+import io.github.erkutoguz.ledgercore.auth.dto.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,5 +27,17 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = authService.login(request);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshRequest request) {
+        LoginResponse response = authService.refresh(request.refreshToken());
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        authService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 }
