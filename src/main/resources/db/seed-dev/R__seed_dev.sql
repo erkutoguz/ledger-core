@@ -1,3 +1,4 @@
+-- local dev only. all seeded users use password DevPass123!
 INSERT INTO users (
     id,
     email,
@@ -5,9 +6,9 @@ INSERT INTO users (
     role,
     status
 ) VALUES
-      ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@test.local', 'dev-hash-alice', 'USER',  'ACTIVE'),
-      ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bob@test.local',   'dev-hash-bob',   'USER',  'ACTIVE'),
-      ('99999999-9999-9999-9999-999999999999', 'admin@test.local', 'dev-hash-admin', 'ADMIN', 'ACTIVE')
+      ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@test.local', '$2a$10$gG14nPtnmIkZ8CA0I/XEgeUqekxNJsQ8IF6dnXsE9NLEb59LVuWLO', 'USER',  'ACTIVE'),
+      ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bob@test.local',   '$2a$10$Ekcdkj9KlSI0dTMEZfoLAuyFxeUG26yLNGsrlGJ8E8J6XorZaxDtm',   'USER',  'ACTIVE'),
+      ('99999999-9999-9999-9999-999999999999', 'admin@test.local', '$2a$10$f064Fw/bzRORv2xQUoXRyuy/afoIhFZo1VzrW/vV6ci9lb9faL/UO', 'ADMIN', 'ACTIVE')
     ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO accounts (
