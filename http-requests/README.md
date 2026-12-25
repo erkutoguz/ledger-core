@@ -28,22 +28,26 @@ In another terminal, from the repository root:
 ```bash
 bash http-requests/happy_path.sh
 bash http-requests/negative-cases.sh
+bash http-requests/auth_flow.sh
 ```
 
 Override the server address with `BASE_URL`, for example `BASE_URL=http://localhost:8081 bash http-requests/happy_path.sh`.
 
-Both scripts log in automatically. The happy path uses Alice's JWT for ledger writes and statements, and Admin's JWT for reconciliation and reversal. Negative cases use Bob's JWT to check access to Alice's statement. They print the expected error responses; the insufficient-balance case assumes Alice's balance is below 99999.
+The happy path and negative-case scripts log in automatically. The happy path uses Alice's JWT for ledger writes and statements, and Admin's JWT for reconciliation and reversal. Negative cases use Bob's JWT to check access to Alice's statement. They print the expected error responses; the insufficient-balance case assumes Alice's balance is below 99999.
+
+The auth flow script also logs in automatically and only calls auth endpoints. It captures both tokens, refreshes twice using each newly rotated refresh token, logs out with the latest token (expected `204 No Content`), then reuses that revoked token on refresh (expected `401 Unauthorized`). Refresh and logout send the refresh token in the JSON body without an `Authorization` header. The script exits with an error if logout or revoked-token reuse returns an unexpected status. Override `BASE_URL` in the same way as the other scripts.
 
 ## Login and registration examples
 
-Login is public. Change the email below to Bob's or Admin's to obtain their tokens. Access tokens expire after 15 minutes; log in again when needed.
+Login is public. Change the email below to Bob's or Admin's to obtain their tokens. Access tokens expire after 15 minutes; refresh to obtain a new token pair, or log in again when needed.
 
 ```bash
 BASE_URL="${BASE_URL:-http://localhost:8080}"
-ALICE_TOKEN=$(curl --fail-with-body -sS -X POST "$BASE_URL/api/auth/login" \
+LOGIN_BODY=$(curl --fail-with-body -sS -X POST "$BASE_URL/api/auth/login" \
   -H 'Content-Type: application/json' \
-  -d '{"email":"alice@test.local","password":"DevPass123!"}' \
-  | python3 -c 'import sys, json; print(json.load(sys.stdin)["accessToken"])')
+  -d '{"email":"alice@test.local","password":"DevPass123!"}')
+ALICE_TOKEN=$(echo "$LOGIN_BODY" | python3 -c 'import sys, json; print(json.load(sys.stdin)["accessToken"])')
+REFRESH_TOKEN=$(echo "$LOGIN_BODY" | python3 -c 'import sys, json; print(json.load(sys.stdin)["refreshToken"])')
 ```
 
 Registration is also public and creates a USER. Use a new email; registering an existing seeded email returns 409. Registration does not create a wallet, so the ledger scripts use the seeded accounts.
