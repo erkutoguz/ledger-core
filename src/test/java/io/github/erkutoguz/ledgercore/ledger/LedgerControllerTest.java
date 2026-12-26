@@ -4,6 +4,8 @@ import io.github.erkutoguz.ledgercore.common.exception.GlobalExceptionHandler;
 import io.github.erkutoguz.ledgercore.common.exception.InvalidArgumentException;
 import io.github.erkutoguz.ledgercore.common.exception.InvalidStateException;
 import io.github.erkutoguz.ledgercore.common.exception.ResourceNotFoundException;
+import io.github.erkutoguz.ledgercore.common.ratelimit.RateLimitConfig;
+import io.github.erkutoguz.ledgercore.common.ratelimit.RateLimitService;
 import io.github.erkutoguz.ledgercore.idempotency.IdempotencyService;
 import io.github.erkutoguz.ledgercore.ledger.dto.WithdrawRequest;
 import io.github.erkutoguz.ledgercore.security.JwtConfig;
@@ -49,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(LedgerController.class)
 @Import({GlobalExceptionHandler.class, SecurityConfig.class,
-        RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
+        RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, RateLimitConfig.class})
 class LedgerControllerTest {
 
     @Autowired
@@ -66,6 +68,9 @@ class LedgerControllerTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private RateLimitService rateLimitService;
 
     @Test
     void getStatement_unauthenticated_returns401() throws Exception {

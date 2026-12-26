@@ -1,6 +1,8 @@
 package io.github.erkutoguz.ledgercore.ledger;
 
 import io.github.erkutoguz.ledgercore.common.exception.GlobalExceptionHandler;
+import io.github.erkutoguz.ledgercore.common.ratelimit.RateLimitConfig;
+import io.github.erkutoguz.ledgercore.common.ratelimit.RateLimitService;
 import io.github.erkutoguz.ledgercore.security.RestAccessDeniedHandler;
 import io.github.erkutoguz.ledgercore.security.RestAuthenticationEntryPoint;
 import io.github.erkutoguz.ledgercore.security.SecurityConfig;
@@ -28,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(AdminController.class)
 @Import({GlobalExceptionHandler.class, SecurityConfig.class,
-        RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
+        RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, RateLimitConfig.class})
 class AdminControllerTest {
 
     @Autowired
@@ -42,6 +44,9 @@ class AdminControllerTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private RateLimitService rateLimitService;
 
     @Test
     void reverse_userRole_returns403() throws Exception {
