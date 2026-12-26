@@ -10,6 +10,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
 app:
   security:
     refresh-token-ttl: 7d
@@ -17,3 +21,11 @@ app:
     secret: ${JWT_SECRET}
     issuer: ledger-core
     access-token-expiration: 15m
+  rate-limit:
+    enabled: true
+    login:
+      max-requests: 10
+      window-seconds: 60
+    refresh:
+      max-requests: 20
+      window-seconds: 60
