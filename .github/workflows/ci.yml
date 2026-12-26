@@ -12,6 +12,7 @@ jobs:
     env:
       REDIS_HOST: localhost
       REDIS_PORT: "6379"
+      SERVER_PORT: "8080"
 
     steps:
       - name: Checkout repository
